@@ -8,7 +8,6 @@ import { recordActivity } from "../lib/recordActivity.js";
 import { protect } from "../middleware/auth.js";
 
 const router = express.Router();
-router.use(protect);
 
 const fields = ["title", "description", "priority", "status", "assignedTo"];
 const statuses = ["Open", "In Progress", "Resolved"];
@@ -53,7 +52,7 @@ async function validateAssignee(assignedTo, project, creatorId, res) {
   return assignedTo;
 }
 
-router.get("/stats/summary", asyncHandler(async (req, res) => {
+router.get("/stats/summary", protect, asyncHandler(async (req, res) => {
   const base = await issueVisibility(req);
   const [total, open, progress, resolved, high] = await Promise.all([
     Issue.countDocuments(base),
@@ -65,7 +64,7 @@ router.get("/stats/summary", asyncHandler(async (req, res) => {
   res.json({ total, open, inProgress: progress, resolved, highPriority: high });
 }));
 
-router.get("/", asyncHandler(async (req, res) => {
+router.get("/", protect, asyncHandler(async (req, res) => {
   const conditions = [await issueVisibility(req)];
   if (req.query.scope === "mine") conditions.push({ createdBy: req.user._id });
   if (req.query.scope === "assigned") conditions.push({ assignedTo: req.user._id });
@@ -93,7 +92,7 @@ router.get("/", asyncHandler(async (req, res) => {
   res.json({ issues });
 }));
 
-router.post("/", asyncHandler(async (req, res) => {
+router.post("/", protect, asyncHandler(async (req, res) => {
   const error = validateIssue(req.body);
   if (error) {
     res.status(400);
@@ -136,7 +135,7 @@ router.post("/", asyncHandler(async (req, res) => {
   res.status(201).json({ issue: await populated(Issue.findById(issue._id)) });
 }));
 
-router.get("/:id", asyncHandler(async (req, res) => {
+router.get("/:id", protect, asyncHandler(async (req, res) => {
   if (!mongoose.isValidObjectId(req.params.id)) {
     res.status(400);
     throw new Error("Invalid issue ID");
@@ -163,7 +162,7 @@ router.get("/:id", asyncHandler(async (req, res) => {
   });
 }));
 
-router.put("/:id", asyncHandler(async (req, res) => {
+router.put("/:id", protect, asyncHandler(async (req, res) => {
   if (!mongoose.isValidObjectId(req.params.id)) {
     res.status(400);
     throw new Error("Invalid issue ID");
@@ -231,7 +230,7 @@ router.put("/:id", asyncHandler(async (req, res) => {
   res.json({ issue: await populated(Issue.findById(issue._id)) });
 }));
 
-router.delete("/:id", asyncHandler(async (req, res) => {
+router.delete("/:id", protect, asyncHandler(async (req, res) => {
   if (!mongoose.isValidObjectId(req.params.id)) {
     res.status(400);
     throw new Error("Invalid issue ID");

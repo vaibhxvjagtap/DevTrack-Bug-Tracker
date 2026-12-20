@@ -8,7 +8,6 @@ import { accessibleProjectIds } from "../lib/projectAccess.js";
 import { protect } from "../middleware/auth.js";
 
 const router = express.Router();
-router.use(protect);
 
 async function visibleIssueMatch(userId) {
   const projectIds = await accessibleProjectIds(userId);
@@ -17,7 +16,7 @@ async function visibleIssueMatch(userId) {
   return { $or: visible };
 }
 
-router.get("/reports", asyncHandler(async (req, res) => {
+router.get("/reports", protect, asyncHandler(async (req, res) => {
   const match = await visibleIssueMatch(req.user._id);
   const monthlyStart = new Date();
   monthlyStart.setDate(1);
@@ -57,7 +56,7 @@ router.get("/reports", asyncHandler(async (req, res) => {
   });
 }));
 
-router.get("/team", asyncHandler(async (req, res) => {
+router.get("/team", protect, asyncHandler(async (req, res) => {
   const projects = await Project.find({
     $or: [{ owner: req.user._id }, { "members.user": req.user._id }]
   }).select("name owner members")
@@ -79,7 +78,7 @@ router.get("/team", asyncHandler(async (req, res) => {
   res.json({ members: [...roster.values()].sort((a, b) => a.name.localeCompare(b.name)) });
 }));
 
-router.get("/activity", asyncHandler(async (req, res) => {
+router.get("/activity", protect, asyncHandler(async (req, res) => {
   const projectIds = await accessibleProjectIds(req.user._id);
   const limit = Math.min(Math.max(Number.parseInt(req.query.limit, 10) || 50, 1), 100);
   const visibility = [
@@ -95,7 +94,7 @@ router.get("/activity", asyncHandler(async (req, res) => {
   res.json({ activities });
 }));
 
-router.get("/notifications", asyncHandler(async (req, res) => {
+router.get("/notifications", protect, asyncHandler(async (req, res) => {
   if (req.user.preferences?.notificationsEnabled === false) {
     return res.json({ notifications: [], unread: 0, enabled: false });
   }
@@ -111,7 +110,7 @@ router.get("/notifications", asyncHandler(async (req, res) => {
   res.json({ notifications, unread, enabled: true });
 }));
 
-router.put("/notifications/read-all", asyncHandler(async (req, res) => {
+router.put("/notifications/read-all", protect, asyncHandler(async (req, res) => {
   const result = await Activity.updateMany(
     { recipients: req.user._id, readBy: { $ne: req.user._id } },
     { $addToSet: { readBy: req.user._id } }
@@ -119,7 +118,7 @@ router.put("/notifications/read-all", asyncHandler(async (req, res) => {
   res.json({ updated: result.modifiedCount });
 }));
 
-router.put("/notifications/:id/read", asyncHandler(async (req, res) => {
+router.put("/notifications/:id/read", protect, asyncHandler(async (req, res) => {
   if (!mongoose.isValidObjectId(req.params.id)) {
     res.status(400);
     throw new Error("Invalid notification ID");

@@ -10,7 +10,6 @@ import { findAccessibleProject, projectRole } from "../lib/projectAccess.js";
 import { protect } from "../middleware/auth.js";
 
 const router = express.Router();
-router.use(protect);
 
 const populated = (query) => query
   .populate("owner", "name email")
@@ -28,14 +27,14 @@ function canManageMembers(project, userId) {
   return role === "owner" || role === "admin";
 }
 
-router.get("/", asyncHandler(async (req, res) => {
+router.get("/", protect, asyncHandler(async (req, res) => {
   const projects = await populated(Project.find({
     $or: [{ owner: req.user._id }, { "members.user": req.user._id }]
   }).sort({ updatedAt: -1 }));
   res.json({ projects });
 }));
 
-router.post("/", asyncHandler(async (req, res) => {
+router.post("/", protect, asyncHandler(async (req, res) => {
   const { name, description = "" } = req.body || {};
   if (typeof name !== "string" || name.trim().length < 2 || name.trim().length > 80) {
     res.status(400);
@@ -55,7 +54,7 @@ router.post("/", asyncHandler(async (req, res) => {
   res.status(201).json({ project: await populated(Project.findById(project._id)) });
 }));
 
-router.get("/:id", asyncHandler(async (req, res) => {
+router.get("/:id", protect, asyncHandler(async (req, res) => {
   requireProjectId(req.params.id, res);
   const project = await findAccessibleProject(req.params.id, req.user._id);
   if (!project) {
@@ -68,7 +67,7 @@ router.get("/:id", asyncHandler(async (req, res) => {
   });
 }));
 
-router.put("/:id", asyncHandler(async (req, res) => {
+router.put("/:id", protect, asyncHandler(async (req, res) => {
   requireProjectId(req.params.id, res);
   const project = await findAccessibleProject(req.params.id, req.user._id);
   if (!project) {
@@ -106,7 +105,7 @@ router.put("/:id", asyncHandler(async (req, res) => {
   res.json({ project: await populated(Project.findById(project._id)) });
 }));
 
-router.patch("/:id/archive", asyncHandler(async (req, res) => {
+router.patch("/:id/archive", protect, asyncHandler(async (req, res) => {
   requireProjectId(req.params.id, res);
   const project = await findAccessibleProject(req.params.id, req.user._id);
   if (!project) {
@@ -131,7 +130,7 @@ router.patch("/:id/archive", asyncHandler(async (req, res) => {
   res.json({ project: await populated(Project.findById(project._id)) });
 }));
 
-router.post("/:id/members", asyncHandler(async (req, res) => {
+router.post("/:id/members", protect, asyncHandler(async (req, res) => {
   requireProjectId(req.params.id, res);
   const project = await findAccessibleProject(req.params.id, req.user._id);
   if (!project) {
@@ -175,7 +174,7 @@ router.post("/:id/members", asyncHandler(async (req, res) => {
   res.status(201).json({ project: await populated(Project.findById(project._id)) });
 }));
 
-router.patch("/:id/members/:userId", asyncHandler(async (req, res) => {
+router.patch("/:id/members/:userId", protect, asyncHandler(async (req, res) => {
   requireProjectId(req.params.id, res);
   if (!mongoose.isValidObjectId(req.params.userId)) {
     res.status(400);
@@ -212,7 +211,7 @@ router.patch("/:id/members/:userId", asyncHandler(async (req, res) => {
   res.json({ project: await populated(Project.findById(project._id)) });
 }));
 
-router.delete("/:id/members/:userId", asyncHandler(async (req, res) => {
+router.delete("/:id/members/:userId", protect, asyncHandler(async (req, res) => {
   requireProjectId(req.params.id, res);
   if (!mongoose.isValidObjectId(req.params.userId)) {
     res.status(400);
