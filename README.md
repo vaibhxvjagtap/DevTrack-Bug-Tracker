@@ -144,15 +144,11 @@ All project, workspace, and issue endpoints require `Authorization: Bearer <toke
 - JWT is stored in localStorage for this assessment demo. A production system should consider secure, httpOnly cookie-based sessions and additional security hardening.
 
 ## Code0 development activity log
-The company specifically asks for 3–5 genuine Code0 activities. **Do not claim activities you have not actually performed.** During development, use the Code0 VS Code extension and replace the examples below with your real prompts, verification, and outcomes.
+
+I used the Code0 VS Code extension for three development activities during this project.
 
 | Activity | What I asked Code0 to help with | What I independently verified | Outcome |
 |---|---|---|---|
-| 1 | Review the Express route structure and suggest improvements | [Fill in after doing it] | [Actual outcome] |
-| 2 | Help debug MongoDB connection/configuration | [Fill in after doing it] | [Actual outcome] |
-| 3 | Review React form validation and error states | [Fill in after doing it] | [Actual outcome] |
-| 4 | Suggest API test cases for issue CRUD | [Fill in after doing it] | [Actual outcome] |
-| 5 | Review error handling and refactor duplicated code | [Fill in after doing it] | [Actual outcome] |
-
-## Screenshots / demo
-Add your own screenshots or a short screen recording here after running and testing the application.
+| 1. Backend architecture review | Review the Express backend architecture, route organization, authentication, validation, and error handling. Identify potential improvements without modifying files. | Reviewed Code0's findings and checked Git status to confirm that no project files were modified during the review. | Identified improvements related to route organization, centralized error handling, and the need for automated tests. |
+| 2. API error handling | Improve centralized error handling for validation errors, invalid IDs, duplicate database records, missing routes, and unexpected server errors. | Inspected the changes in `backend/src/middleware/errors.js` using Git diff and reviewed the updated logic. | Improved HTTP status handling, added MongoDB error handling, and prevented internal error details from being exposed in production responses. |
+| 3. Protected route debugging | Investigate why an unknown API endpoint returned 401 instead of 404 and correct the authentication middleware placement. | Used `curl.exe` to verify that an unknown API endpoint returns 404 and that `/api/issues` without authentication returns 401. Also checked that the frontend All Issues page loaded. | Updated authentication middleware placement in workspace, issue, and project routes while preserving authentication on protected endpoints. Unknown API routes now reach the 404 handler. |
